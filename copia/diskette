@@ -1,0 +1,7 @@
+cd /srv/www/htdocs/pos
+tar -cf /home/pb01/Alm02.tar restem1/
+mount /media/floppy
+rm -R /media/floppy/*
+cp /home/pb01/Alm02.tar /media/floppy
+umount /media/floppy
+rm /home/pb01/Alm02.tar

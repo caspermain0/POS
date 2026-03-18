@@ -1,0 +1,385 @@
+<?php
+include('func.php');
+include('.users.php');
+$mesm = array("en","fb","mr","ab","my","jn","jl","ag","sp","oc","nv","dc");
+$sid=$HTTP_GET_VARS["sid"];
+$t="PREPARACION DE INFORMACION";
+session_id($sid);
+session_start();
+$c1=$HTTP_SESSION_VARS["c1"];
+$c3=$HTTP_SESSION_VARS["c3"];
+$user=user($c3);
+$connection = @pg_connect ("host=$hdb dbname=$dbn user=$user password=$pass");
+vinculos($t);
+echo "<META http-equiv=\"refresh\" content=\"5; URL=posxin01.php?sid=".$sid."&e1=4\">";
+?>
+</HEAD>
+<BODY BGCOLOR="white" marginwidth="0" marginheight="0" topmargin="0" leftmargin="0">
+<BR>
+<?
+if(!$connection)
+{
+	impdat("NO HAY CONEXION A LA BASE DE DATOS POR FAVOR SALGA Y VUELVA A INGRESAR",5,1);
+}else{
+	$hora=date("Hi",time());
+	$ht=date("H:i:s",time());
+	$bat="rm /srv/www/htdocs/pos/restem1/*";
+	exec($bat);
+	// $d1 Fecha de la cual se va a ser la transmision
+	$aa=date("y",time());
+	$fec=date("Y-m-d",time());
+	archivo1();
+	fileper();
+	$dia=date("d",time());
+	$ano=date("Y",time());
+	$mes=date("m",time());
+	$f1=$ano."-".$mes."-1";
+	$f2=$ano."-".$mes."-".$dia;
+	filevol();
+	if($dia<=6)
+	{
+		$mes--;
+		if($mes==0)
+		{
+			$mes=12;
+			$ano--;
+			$aa=substr($ano,2,2);
+		}
+		$f1=$ano."-".$mes."-1";
+		$d=31;
+		while(!checkdate($mes,$d,$ano))
+		{
+			$d--;
+		}
+		$f2=$ano."-".$mes."-".$d;
+		$mes=cadena($mes,2);
+		filevol();
+	}
+
+	$fecha=$d1;//Fecha de la cual se va a hacer la transmision
+
+	$dia=substr($fecha,8,2);
+	$ano=substr($fecha,0,4);
+	$mes=substr($fecha,5,2);
+	$aa=substr($fecha,2,2);
+	$d1=$dia;
+	$d2=$mes;
+	$d3=$ano;
+
+	
+	filesmg();
+	fileven();
+	filenec();
+
+	$dia=cadena($d1,2);
+	$mes=cadena($d2,2);
+	$aa=substr($d3,2,2);
+	$bat="cp /srv/www/htdocs/pos/pos004/m1".$mes.$dia.$aa.".".$alm." /srv/www/htdocs/pos/restem1/";
+	exec($bat);
+	$bat="cp /srv/www/htdocs/pos/pos004/m2".$mes.$dia.$aa.".".$alm." /srv/www/htdocs/pos/restem1/";
+	exec($bat);
+	$bat="cp /srv/www/htdocs/pos/pos004/m3".$mes.$dia.$aa.".".$alm." /srv/www/htdocs/pos/restem1/";
+	exec($bat);
+
+	$query = "UPDATE pvct0000 SET f5='$fecha'";
+	$result = pg_query($connection, $query) or die("Error in query: $query." . pg_last_error($connection));
+	$query = "UPDATE pvct0002 SET f3='$fec',f4=$c1,f5='$ht' WHERE f1='$fecha'";
+	$result = pg_query($connection, $query) or die("Error in query: $query." . pg_last_error($connection));
+	$query = "UPDATE pvcv0001 SET f8='2' WHERE f8=1";
+	$result = pg_query($connection, $query) or die("Error in query: $query." . pg_last_error($connection));
+	$query = "UPDATE pvmg0001 SET f13='n' WHERE f13";
+	$result = pg_query($connection, $query) or die("Error in query: $query." . pg_last_error($connection));
+	
+	$tmp = "ping -c 1 -w 1 www.almacenesonly.com";
+	$bat = shell_exec($tmp);
+	$lineas = explode("\n",$bat);
+	if(count($lineas)==7)
+	{
+		$uspc= userpc();
+		$bat = "sudo -u ".$uspc." scp restem1/* cm01@www.almacenesonly.com:/home/cm01/Dlo/restem1/";
+		exec($bat);
+		impdat("LA INFORMACION SE PREPARO CORRECTAMENTE.  Y FUE ENVIADA A LA OFICINA",5,1);
+	}else{
+		impdat("LA INFORMACION SE PREPARO CORRECTAMENTE.  PERO NO PUDO SER ENVIADA A LA OFICINA",5,1);
+	}
+	
+	files();
+	
+	pg_close($connection);
+	
+	
+}
+include('footer.html');
+function archivo1()
+{
+	global $connection,$aa,$alm;
+	$query = "SELECT * FROM pvct0001 ORDER BY f1";
+	$result = pg_query($connection, $query) or die("Error in query: $query." . pg_last_error($connection));
+	$rows = pg_num_rows($result);
+	for($i=0;$i<$rows;$i++)
+	{
+		$row = pg_fetch_array($result,$i , PGSQL_ASSOC);
+		$caj=$row['f1'];
+		$alm=$row['f2'];
+		$caj=cadena($caj,2);
+		$alm=cadena($alm,2);
+		$file="restem1/pv".$caj.$alm.$aa;
+		$ftmp1="20".$aa."-01-01";
+		$ftmp2="20".$aa."-12-31";
+		$query2 = "SELECT * FROM pvmv0001 WHERE f3=$caj AND f4>='$ftmp1' AND f4<='$ftmp2' ORDER BY f4";
+		$result2 = pg_query($connection, $query2) or die("Error in query: $query." . pg_last_error($connection));
+		$rows2 = pg_num_rows($result2);
+		$k=0;
+		for($j=1;$j<=372;$j++)
+		{
+			$tmp="0,0,0,N,,,0,0,0,0,0,\n";
+			if($k<$rows2)
+			{
+				$row2 = pg_fetch_array($result2,$k,PGSQL_ASSOC);
+				$d=substr($row2['f4'],8,2);
+				$m=substr($row2['f4'],5,2);
+				$a=substr($row2['f4'],2,2);
+				$f=$m.$d.$a;
+				$pos=(($m-1)*31)+$d;
+				if($pos==$j)
+				{
+					$k++;
+					$mar="C";
+					if($row2['f7']=="00:00:00")
+					{
+						$mar="A";
+					}
+					$tmp=$alm.",".$caj.",".$f.",".$mar.",".$row2['f6'].",".$row2['f7'].",".$row2['f8'].",".$row2['f9'].",0,".number_format($row2['f10'],0,"","").",".$row2['f11'].",\n";
+				}
+			}
+			$h = fopen ($file,"a");
+			fwrite($h,$tmp);
+			fclose($h);
+		}
+	}
+}
+function filevol()
+{
+	global $mes,$alm,$aa,$f1,$f2,$connection;
+	$mes=cadena($mes,2);
+	$file="restem1/pvc1".$mes.$aa.".".$alm;
+	$query = "SELECT * FROM pvmv0003 WHERE f4>='$f1' AND f4<='$f2' ORDER BY f1";
+	$result = pg_query($connection, $query) or die("No tiene acceso a esto o datos duplicados");
+	$rows = pg_num_rows($result);
+	$j=0;
+	for($i=1;$i<=31;$i++)
+	{
+		$tmp="";
+		for($k=1;$k<=10;$k++)
+		{
+			if($j<$rows)
+			{
+				$row = pg_fetch_array($result,$j , PGSQL_ASSOC);
+				if($i==substr($row['f4'],8,2))
+				{
+					if($k==10)
+					{
+						$ventot=$row['f5'];
+						$j++;
+						$row2 = pg_fetch_array($result,$j , PGSQL_ASSOC);
+						while($i==substr($row2['f4'],8,2))
+						{
+							$ventot+=$row2['f5'];
+							$j++;
+							$row2 = pg_fetch_array($result,$j , PGSQL_ASSOC);
+						}
+						$tmp.=$row['f3'].",".number_format($ventot,0,"","").",".$row['f7'].",".$row['f6'].",";
+					}else{
+						$tmp.=$row['f3'].",".number_format($row['f5'],0,"","").",".$row['f7'].",".$row['f6'].",";
+						$j++;
+					}
+				}else{
+					$tmp.="0,0,0,0,";
+				}
+			}else{
+				$tmp.="0,0,0,0,";
+			}
+		}
+		$tmp.="S,\n";
+		$h = fopen ($file,"a");
+		fwrite($h,$tmp);
+		fclose($h);
+	}
+}
+function fileper()
+{
+	global $alm,$connection;
+	$file="restem1/nopr28".$alm;
+	$query = "SELECT * FROM pvprub01 WHERE NOT f2='0' ORDER BY f1";
+	$result = pg_query($connection, $query) or die("No tiene acceso a esto o datos duplicados");
+	$rows = pg_num_rows($result);
+	for($i=0;$i<$rows;$i++)
+	{
+		$row = pg_fetch_array($result, $i , PGSQL_ASSOC);
+		$tmp=$row['f1'].",".$row['f2'].",".$row['f3'].",\n";
+		$h = fopen ($file,"a");
+		fwrite($h,$tmp);
+		fclose($h);
+	}
+	$file="restem1/impuact".$alm;
+	$query = "SELECT * FROM pvpr0004 WHERE NOT f4=0 ORDER BY f1";
+	$result = pg_query($connection, $query) or die("No tiene acceso a esto o datos duplicados");
+	$rows = pg_num_rows($result);
+	for($i=0;$i<$rows;$i++)
+	{
+		$row = pg_fetch_array($result, $i , PGSQL_ASSOC);
+		$tmp=$row['f1'].",".$row['f4'].",\n";
+		$h = fopen ($file,"a");
+		fwrite($h,$tmp);
+		fclose($h);
+	}
+}
+function fileven()
+{
+	global $alm,$connection,$fecha,$mes,$dia,$mesm;
+	$query = "SELECT * FROM pvmv0001 WHERE f4='$fecha' ORDER BY f3";
+	$result = pg_query($connection, $query) or die("Error in query: $query." . pg_last_error($connection));
+	$rows = pg_num_rows($result);
+	for($i=0;$i<$rows;$i++)
+	{
+		$row = pg_fetch_array($result, $i , PGSQL_ASSOC);
+		$caj=cadena($row['f3'],2);
+		$dia=cadena($dia,2);
+		$idven=$row['f1'];
+		$file="restem1/v".$mesm[$mes-1].$dia.$alm.".".$caj;
+		$query2 = "SELECT * FROM pvmv0002 WHERE f1='$idven' ORDER BY f3";
+		$result2 = pg_query($connection, $query2) or die("No tiene acceso a esto o datos duplicados");
+		$rows2 = pg_num_rows($result2);
+		for($j=0;$j<$rows2;$j++)
+		{
+			$row2 = pg_fetch_array($result2, $j , PGSQL_ASSOC);
+			$tmp=$row2['f6'].",".$row2['f4'].",".number_format($row2['f8'],0,"","").",\n";
+			$h = fopen ($file,"a");
+			fwrite($h,$tmp);
+			fclose($h);
+		}
+	}
+}
+function filesmg()
+{
+	global $alm,$connection,$fecha,$mes,$dia,$aa;
+	$file1="restem1/m1".$mes.$dia.$aa.".".$alm;
+	$file2="restem1/m2".$mes.$dia.$aa.".".$alm;
+	$file3="restem1/m3".$mes.$dia.$aa.".".$alm;
+	$query = "SELECT pvmg0001.f1,pvmg0001.f3,pvmg0001.f4,pvmg0001.f5,pvmg0001.f6,pvmg0001.f7,pvmg0001.f9,pvmg0004.f3 AS f10,pvmg0005.f3 AS f11,pvmg0004.f2 AS f12,pvmg0004.f4 AS f13 FROM pvmg0001,pvmg0004,pvmg0005 WHERE pvmg0001.f13 AND pvmg0001.f11=pvmg0004.f1 AND pvmg0001.f12=pvmg0005.f1 ORDER BY pvmg0001.f1";
+	$result = pg_query($connection, $query) or die("Error in query: $query." . pg_last_error($connection));
+	$rows = pg_num_rows($result);
+	for($i=0;$i<$rows;$i++)
+	{
+		$row = pg_fetch_array($result, $i , PGSQL_ASSOC);
+		$paq=$row['f1'];
+		$r="N";
+		if($row['f7']=="t")
+		{
+			$r="S";
+		}
+		$s="N";
+		if($row['f9']=="1")
+		{
+			$r="S";
+		}
+		$flle=fecha($row['f10']);
+		$fenv=fecha($row['f11']);
+		$fglle=fecha($row['f13']);
+		if($row['f10']=="2000-01-01")
+		{
+			$flle="";
+		}
+		if($row['f11']=="2000-01-01")
+		{
+			$fenv="";
+		}
+		if($row['f13']=="2000-01-01")
+		{
+			$fglle="";
+		}
+		$tmp1=$paq.",".$row['f3'].",".$row['f4'].",".$fenv.",".$flle.",".$r.",".$s.",\n";
+		$h = fopen ($file1,"a");
+		fwrite($h,$tmp1);
+		fclose($h);
+		$query2 = "SELECT * FROM pvmg0002 WHERE f8='$paq' ORDER BY f1";
+		$result2 = pg_query($connection, $query2) or die("No tiene acceso a esto o datos duplicados");
+		$rows2 = pg_num_rows($result2);
+		for($j=0;$j<$rows2;$j++)
+		{
+			$row2 = pg_fetch_array($result2, $j , PGSQL_ASSOC);
+			$fgrab=fecha($row['f5']);
+			$ref=str_replace(","," ",$row2['f3']);
+			$desc=str_replace(","," ",$row2['f4']);
+			$talla=str_replace(","," ",$row2['f7']);
+			$tmp2=$paq.",".$row['f3'].",".$row['f4'].",".$fenv.",".$fgrab.",".$row['f6'].",".$row2['f2'].",".$ref.",".$desc.",".$row2['f5'].",".number_format($row2['f6'],0,"","").",".$flle.",".$fglle.",".$row['f12'].",".$talla.",\n";
+			$h = fopen ($file2,"a");
+			fwrite($h,$tmp2);
+			fclose($h);
+		}
+	}
+	$query = "SELECT pvmg0001.f1,pvmg0003.f2,pvmg0003.f3 FROM pvmg0001,pvmg0003 WHERE pvmg0001.f10=pvmg0003.f1 AND pvmg0003.f3='$fecha' ORDER BY pvmg0001.f1";
+	$result = pg_query($connection, $query) or die("Error in query: $query." . pg_last_error($connection));
+	$rows = pg_num_rows($result);
+	for($i=0;$i<$rows;$i++)
+	{
+		$row = pg_fetch_array($result, $i , PGSQL_ASSOC);
+		$fsol=fecha($row['f3']);
+		$tmp3=$row['f1'].",".$row['f2'].",".$fsol.",\n";
+		$h = fopen ($file3,"a");
+		fwrite($h,$tmp3);
+		fclose($h);
+	}
+	$bat="cp /srv/www/htdocs/pos/".$file1." /srv/www/htdocs/pos/pos004/";
+	exec($bat);
+	$bat="cp /srv/www/htdocs/pos/".$file2." /srv/www/htdocs/pos/pos004/";
+	exec($bat);
+	$bat="cp /srv/www/htdocs/pos/".$file3." /srv/www/htdocs/pos/pos004/";
+	exec($bat);
+}
+function filenec()
+{
+	global $alm,$connection,$fecha,$mes,$dia,$aa;
+	
+	$tm = date("Ymd",strtotime("last Wednesday"));
+	$file="posnc1/pvnc".$tm.".".$alm;
+	
+	$tm = date("D",strtotime($fecha));
+	if($tm=="Wed")
+	{
+		$query = "SELECT * FROM pvncof01 WHERE NOT f3";
+		$result = pg_query($connection, $query) or die("No tiene acceso a borrar esta informacion");
+		$rows = pg_num_rows($result);
+		if($rows!=0)
+		{
+			$row = pg_fetch_array($result, 0, PGSQL_ASSOC);
+			$cc=$row['f1'];
+			$query2 = "SELECT * FROM pvncof02 WHERE f2='$cc' ORDER BY f5,f3";
+			$result2 = pg_query($connection, $query2) or die("No tiene acceso a esta informacion");
+			$rows2 = pg_num_rows($result2);
+			if($rows2!=0)
+			{
+				$file="posnc1/pvnc".str_replace("-","",$fecha).",".$alm;
+				
+				for($i=0;$i<$rows2;$i++)
+				{
+					$row2 = pg_fetch_array($result2, $i , PGSQL_ASSOC);
+					$tmp1=$row['f1'].",".$row['f2'].",".$row['f3'].",".$row['f4'].",".$row['f5'].",".$row['f6'].",".$alm.",".$fecha."\n";
+					$h = fopen ($file,"a");
+					fwrite($h,$tmp1);
+					fclose($h);
+				}
+			}
+			$query = "UPDATE pvncof01 SET f3 = 'y'";
+			$result = pg_query($connection, $query) or die("No tiene acceso a borrar esta informacion");
+		}
+	}
+	$bat="cp /srv/www/htdocs/pos/".$file." /srv/www/htdocs/pos/restem1/";
+	exec($bat);
+}
+function fecha($a)
+{
+	$h=substr($a,5,2).substr($a,8,2).substr($a,0,4);
+	return $h;
+}
+?>

@@ -1,0 +1,24 @@
+dn: uid=mariav,ou=Empleados,dc=almacenesonly,dc=com 
+changetype: modify
+userPassword: {SSHA}qJKSdwj9pztugT7Md+QG/yeQBP52YwTF
+
+dn: uid=mariav,ou=Empleados,dc=almacenesonly,dc=com 
+changetype: modify
+userPassword: {SSHA}bNSDi5nF5VqNQl853IFaJCuU/bB7q4D6
+
+dn: uid=mariav,ou=Empleados,dc=almacenesonly,dc=com 
+changetype: modify
+userPassword: {SSHA}cwQk90bcZvDv8rX/14Pg5SuvgjFL9qvU
+
+dn: uid=mariav,ou=Empleados,dc=almacenesonly,dc=com 
+changetype: modify
+userPassword: {SSHA}Uq8bhxpUcTsrizfbV/HRH7U2DDpP4i0o
+
+dn: uid=mariav,ou=Empleados,dc=almacenesonly,dc=com 
+changetype: modify
+userPassword: {SSHA}wi58jzYUPoMrK/vZkMzQPBPQu61o8Fn5
+
+dn: uid=mariav,ou=Empleados,dc=almacenesonly,dc=com 
+changetype: modify
+userPassword: {SSHA}RBTFa0s3GErNb4tCl64WYyCxmHKwQKDt
+
